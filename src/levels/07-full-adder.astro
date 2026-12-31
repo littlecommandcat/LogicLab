@@ -1,0 +1,161 @@
+---
+import Board from "../components/Board.astro";
+import Lamp from "../components/Lamp.astro";
+import LevelHeader from "../components/LevelHeader.astro";
+import Lever from "../components/Lever.astro";
+import PinBox from "../components/PinBox.astro";
+import Slot from "../components/Slot.astro";
+---
+
+<section id="tab-fulladder" class="tab-panel hidden level-panel flex flex-col gap-5">
+  <LevelHeader
+    prefix="full"
+    title="7. 拼出全加器（Full Adder）"
+    subtitle={`目標：三個輸入相加 <span class="text-white font-bold">A + B + Cin = Cout + Sum</span>`}
+    goal="目標：讓 8 列真值表全部通過（所有輸入組合的 S、C 都符合目標）。"
+    hint="提示：全加器其實就是「兩個半加器接力」，先算出 A+B，再把結果跟 Cin 加在一起。至於最後的進位？只要兩次加法中「有一次」進位，就算進位！"
+    solution={`解答：插槽 1=<span class="text-amber-300">XOR</span>、插槽 2=<span class="text-amber-300">AND</span>、插槽 3=<span class="text-amber-300">XOR</span>、插槽 4=<span class="text-amber-300">AND</span>、插槽 5=<span class="text-amber-300">OR</span>。`}
+    win="過關！成功拼出全加器！"
+    next={{ tab: "register", label: "下一關：RS 鎖存器 →" }}
+  />
+
+  <div class="lever-row flex flex-wrap items-center justify-center gap-5 sm:gap-9">
+    <Lever id="fullLeverA" textId="fullTextA" label="拉桿 A" />
+    <Lever id="fullLeverB" textId="fullTextB" label="拉桿 B" />
+    <Lever id="fullLeverCin" textId="fullTextCin" label="拉桿 Cin" />
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <Board
+      class="lg:col-span-8 overflow-x-auto"
+      hint="左右滑動空白處看完整電路｜不同顏色代表不同線路"
+      legend={[
+        { color: "#60a5fa", label: "A" },
+        { color: "#a78bfa", label: "B" },
+        { color: "#34d399", label: "Cin" },
+        { color: "#fbbf24", label: "中間 (s1/c1/c2)" },
+        { color: "#ff2a2a", label: "通電 (1)" },
+      ]}
+    >
+      <svg viewBox="0 0 880 400" class="w-full min-w-[720px] h-auto block">
+        <path id="w-full-a-main" class="wire wire-a" d="M 80 50 L 170 50" />
+        <path id="w-full-a-s1" class="wire wire-a" d="M 170 50 L 225 50" />
+        <path id="w-full-a-s2" class="wire wire-a" d="M 170 50 L 170 208 L 225 208" />
+        <path id="w-full-b-main" class="wire wire-b" d="M 80 205 L 140 205" />
+        <path id="w-full-b-s1" class="wire wire-b" d="M 140 205 L 140 90 L 225 90" />
+        <path id="w-full-b-s2" class="wire wire-b" d="M 140 205 L 140 248 L 225 248" />
+
+        <path id="w-full-cin-main" class="wire wire-cin" d="M 80 325 L 460 325 L 460 295" />
+        <path id="w-full-cin-s4" class="wire wire-cin" d="M 460 295 L 485 295" />
+        <path id="w-full-cin-s3" class="wire wire-cin" d="M 460 295 L 460 110 L 485 110" />
+
+        <path id="w-full-s1-s3" class="wire wire-mid" d="M 355 70 L 485 70" />
+        <path id="w-full-s1-s4" class="wire wire-mid" d="M 390 70 L 390 255 L 485 255" />
+        <path id="w-full-s2-s5" class="wire wire-mid" d="M 355 228 L 670 228 L 670 168 L 695 168" />
+        <path id="w-full-s4-s5" class="wire wire-mid" d="M 615 275 L 640 275 L 640 208 L 695 208" />
+
+        <circle id="n-full-a" class="node-dot node-a" cx="170" cy="50" r="6.5" />
+        <circle id="n-full-b" class="node-dot node-b" cx="140" cy="205" r="6.5" />
+        <circle id="n-full-cin" class="node-dot node-cin" cx="460" cy="295" r="6.5" />
+        <circle id="n-full-s1" class="node-dot node-mid" cx="390" cy="70" r="6.5" />
+
+        <path id="w-full-s3-out" class="wire" d="M 615 90 L 848 90" />
+        <text x="854" y="98" fill="#fde047" font-size="24" font-weight="900">S</text>
+        <path id="w-full-s5-out" class="wire" d="M 825 188 L 848 188" />
+        <text x="854" y="196" fill="#fb923c" font-size="24" font-weight="900">C</text>
+
+        <PinBox x={15} y={25} label="A" id="box-full-in-a" color="#93c5fd" />
+        <PinBox x={15} y={180} label="B" id="box-full-in-b" color="#d8b4fe" />
+        <PinBox x={15} y={300} label="Cin" id="box-full-in-cin" color="#6ee7b7" plain />
+        <Slot id="full-1" x={225} y={27} w={130} label="插槽1 (A,B)" />
+        <Slot id="full-2" x={225} y={185} w={130} label="插槽2 → c1" />
+        <Slot id="full-3" x={485} y={47} w={130} label="插槽3 → Sum" />
+        <Slot id="full-4" x={485} y={232} w={130} label="插槽4 → c2" />
+        <Slot id="full-5" x={695} y={145} w={130} label="插槽5 → Cout" />
+      </svg>
+    </Board>
+    <div class="lg:col-span-4 flex flex-col gap-4">
+      <div class="card p-4 flex flex-col items-center gap-3">
+        <div class="flex items-center justify-around w-full">
+          <Lamp id="fullLampCarry" textId="fullLampCarryText" label="進位 (Cout)" labelClass="text-orange-300" />
+          <Lamp id="fullLampSum" textId="fullLampSumText" label="本位 (Sum)" />
+        </div>
+        <div id="fullDecimalText" class="text-base font-black text-emerald-300">十進位結果：-</div>
+      </div>
+      <table class="w-full text-center card overflow-hidden text-sm">
+        <thead>
+          <tr><th class="py-2" rowspan="2">A</th><th class="py-2" rowspan="2">B</th><th class="py-2" rowspan="2">Cin</th><th class="py-2 tt-group-yours" colspan="2">你的</th><th class="py-2 tt-group-target" colspan="2">目標</th><th class="py-2" rowspan="2">狀態</th></tr>
+          <tr><th class="py-1.5 tt-group-yours">S</th><th class="py-1.5 tt-group-yours">C</th><th class="py-1.5 tt-group-target">S</th><th class="py-1.5 tt-group-target">C</th></tr>
+        </thead>
+        <tbody id="fullTableBody" class="font-pixel text-2xl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    $, type Bit, type Slots, DUAL_FULL_NOT_AND, DUAL_FULL_NOT_OR, DUAL_FULL_NOT_XOR,
+    bindControls, evalDual, mark, onLever, onSlot, renderSlotShape, setAllOn, show, syncWinBanner, updateLeverUI, yoursCls,
+  } from "../scripts/circuit";
+
+  let a: Bit = 0, b: Bit = 0, cin: Bit = 0, won = false;
+  const slots: Slots<"s1" | "s2" | "s3" | "s4" | "s5"> = { s1: null, s2: null, s3: null, s4: null, s5: null };
+
+  function calc(x: Bit, y: Bit, c: Bit) {
+    const o1 = evalDual(slots.s1, x, y), o2 = evalDual(slots.s2, x, y);
+    const o3 = evalDual(slots.s3, o1, c), o4 = evalDual(slots.s4, o1, c);
+    const o5 = evalDual(slots.s5, o2, o4);
+    return { o1, o2, o3, o4, o5 };
+  }
+
+  const BITS: Bit[] = [0, 1];
+  const TRIPLES: [Bit, Bit, Bit][] = [];
+  for (const x of BITS) for (const y of BITS) for (const c of BITS) TRIPLES.push([x, y, c]);
+
+  function render() {
+    updateLeverUI("fullLeverA", "fullTextA", a);
+    updateLeverUI("fullLeverB", "fullTextB", b);
+    updateLeverUI("fullLeverCin", "fullTextCin", cin);
+    const cur = calc(a, b, cin);
+    setAllOn(["w-full-a-main", "w-full-a-s1", "w-full-a-s2", "n-full-a", "box-full-in-a"], a);
+    setAllOn(["w-full-b-main", "w-full-b-s1", "w-full-b-s2", "n-full-b", "box-full-in-b"], b);
+    setAllOn(["w-full-cin-main", "w-full-cin-s3", "w-full-cin-s4", "n-full-cin", "box-full-in-cin"], cin);
+    renderSlotShape("shape-full-1", slots.s1, cur.o1, [a, b], 130, [-20, 20], ["wire-a", "wire-b"], "wire-mid");
+    renderSlotShape("shape-full-2", slots.s2, cur.o2, [a, b], 130, [-20, 20], ["wire-a", "wire-b"], "wire-mid");
+    renderSlotShape("shape-full-3", slots.s3, cur.o3, [cur.o1, cin], 130, [-20, 20], ["wire-mid", "wire-cin"]);
+    renderSlotShape("shape-full-4", slots.s4, cur.o4, [cur.o1, cin], 130, [-20, 20], ["wire-mid", "wire-cin"], "wire-mid");
+    renderSlotShape("shape-full-5", slots.s5, cur.o5, [cur.o2, cur.o4], 130, [-20, 20], ["wire-mid", "wire-mid"]);
+    setAllOn(["w-full-s1-s3", "w-full-s1-s4", "n-full-s1"], cur.o1 === 1);
+    setAllOn(["w-full-s2-s5"], cur.o2 === 1);
+    setAllOn(["w-full-s4-s5"], cur.o4 === 1);
+    setAllOn(["w-full-s3-out", "fullLampSum"], cur.o3 === 1);
+    setAllOn(["w-full-s5-out", "fullLampCarry"], cur.o5 === 1);
+    $("fullLampSumText").textContent = show(cur.o3);
+    $("fullLampCarryText").textContent = show(cur.o5);
+    $("fullDecimalText").textContent = cur.o3 === null || cur.o5 === null ? "十進位結果：-" : `十進位結果：${a + b + cin}`;
+
+    let okAll = true;
+    $("fullTableBody").innerHTML = TRIPLES.map(([x, y, c]) => {
+      const tS = x ^ y ^ c, tC = x + y + c >= 2 ? 1 : 0, r = calc(x, y, c), ok = r.o3 === tS && r.o5 === tC;
+      if (!ok) okAll = false;
+      return `<tr class="tt-row ${x === a && y === b && c === cin ? "active" : ""}"><td class="py-1">${x}</td><td>${y}</td><td>${c}</td><td class="tt-yours ${yoursCls(r.o3)}">${show(r.o3)}</td><td class="tt-yours ${yoursCls(r.o5)}">${show(r.o5)}</td><td class="tt-target text-amber-300">${tS}</td><td class="tt-target text-amber-300">${tC}</td><td>${mark(ok)}</td></tr>`;
+    }).join("");
+    won = syncWinBanner("fullWinBanner", okAll, won);
+  }
+
+  onSlot("slot-full-1", slots, "s1", DUAL_FULL_NOT_XOR, render);
+  onSlot("slot-full-2", slots, "s2", DUAL_FULL_NOT_AND, render);
+  onSlot("slot-full-3", slots, "s3", DUAL_FULL_NOT_XOR, render);
+  onSlot("slot-full-4", slots, "s4", DUAL_FULL_NOT_AND, render);
+  onSlot("slot-full-5", slots, "s5", DUAL_FULL_NOT_OR, render);
+  onLever("fullLeverA", () => { a = a ? 0 : 1; render(); return a; }, 540, 280);
+  onLever("fullLeverB", () => { b = b ? 0 : 1; render(); return b; }, 540, 280);
+  onLever("fullLeverCin", () => { cin = cin ? 0 : 1; render(); return cin; }, 540, 280);
+  bindControls("full", {
+    reset: () => Object.assign(slots, { s1: null, s2: null, s3: null, s4: null, s5: null }),
+    solve: () => Object.assign(slots, { s1: "XOR", s2: "AND", s3: "XOR", s4: "AND", s5: "OR" }),
+    render,
+  });
+  render();
+</script>

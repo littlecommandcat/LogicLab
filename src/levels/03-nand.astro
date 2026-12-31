@@ -1,0 +1,97 @@
+---
+import Board from "../components/Board.astro";
+import Lamp from "../components/Lamp.astro";
+import LevelHeader from "../components/LevelHeader.astro";
+import Lever from "../components/Lever.astro";
+import PinBox from "../components/PinBox.astro";
+import Slot from "../components/Slot.astro";
+---
+
+<section id="tab-nand" class="tab-panel hidden level-panel flex flex-col gap-5">
+  <LevelHeader
+    prefix="nand"
+    title="3. 拼出 NAND 閘"
+    subtitle={`目標：<span class="text-white font-bold">只有 (1,1) 是 0，其餘都是 1</span>`}
+    goal="目標：讓 4 列真值表全部通過（Y = NAND(A,B)）。<br />插槽 1 是雙輸入（AND / OR）；插槽 2 是單輸入（直通 / NOT）。"
+    hint="提示：觀察真值表，哪一列「與眾不同」？試著先用哪一個基礎閘門抓出那個特別的組合，再想想要不要把結果倒過來！"
+    solution={`解答：插槽 1 = <span class="text-amber-300">AND</span>、插槽 2 = <span class="text-amber-300">NOT</span>。`}
+    win="過關！成功拼出 NAND 閘！"
+    next={{ tab: "nor", label: "下一關：NOR →" }}
+  />
+
+  <div class="lever-row flex flex-wrap items-center justify-center gap-6 sm:gap-12">
+    <Lever id="nandLeverA" textId="nandTextA" label="拉桿 A" />
+    <Lever id="nandLeverB" textId="nandTextB" label="拉桿 B" />
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <Board class="lg:col-span-8">
+      <svg viewBox="0 0 540 165" class="w-full h-auto block">
+        <path id="w-nand-a" class="wire wire-a" d="M 70 65 L 125 65" />
+        <path id="w-nand-b" class="wire wire-b" d="M 70 105 L 125 105" />
+        <path id="w-nand-mid" class="wire wire-mid" d="M 275 85 L 330 85" />
+        <text x="302" y="74" text-anchor="middle" class="wire-label">中間</text>
+        <path id="w-nand-out" class="wire" d="M 440 85 L 470 85" />
+        <PinBox x={10} y={47} w={60} h={36} label="A" id="box-nand-in-a" color="#93c5fd" />
+        <PinBox x={10} y={87} w={60} h={36} label="B" id="box-nand-in-b" color="#d8b4fe" />
+        <Slot id="nand-1" x={125} y={42} w={150} label="插槽 1（雙輸入）" />
+        <Slot id="nand-2" x={330} y={42} w={110} label="插槽 2（單輸入）" />
+        <PinBox x={470} y={60} w={60} label="Y" id="box-nand-out-y" color="#fde047" />
+      </svg>
+    </Board>
+    <div class="lg:col-span-4 flex flex-col items-center gap-4">
+      <Lamp id="nandLamp" textId="nandLampText" label="輸出 Y" inside />
+      <table class="w-full text-center card overflow-hidden text-sm">
+        <thead><tr><th class="py-2">A</th><th class="py-2">B</th><th class="py-2 tt-group-yours">你的 Y</th><th class="py-2 tt-group-target">目標</th><th class="py-2">狀態</th></tr></thead>
+        <tbody id="nandTableBody" class="font-pixel text-2xl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    $, PAIRS, type Bit, type Slots, DUAL_L345_OR_FIRST, SINGLE_CYCLE_PREFER_BUF,
+    bindControls, evalDual, evalSingle, mark, onLever, onSlot, renderSlotShape, setAllOn, setOn, show, syncWinBanner, updateLeverUI, yoursCls,
+  } from "../scripts/circuit";
+
+  let a: Bit = 0, b: Bit = 0, won = false;
+  const slots: Slots<"s1" | "s2"> = { s1: null, s2: null };
+
+  const calc = (x: Bit, y: Bit) => {
+    const o1 = evalDual(slots.s1, x, y);
+    return { o1, y: evalSingle(slots.s2, o1) };
+  };
+
+  function render() {
+    updateLeverUI("nandLeverA", "nandTextA", a);
+    updateLeverUI("nandLeverB", "nandTextB", b);
+    const cur = calc(a, b);
+    setAllOn(["w-nand-a", "box-nand-in-a"], a);
+    setAllOn(["w-nand-b", "box-nand-in-b"], b);
+    renderSlotShape("shape-nand-1", slots.s1, cur.o1, [a, b], 150, [-20, 20], ["wire-a", "wire-b"], "wire-mid");
+    renderSlotShape("shape-nand-2", slots.s2, cur.y, [cur.o1], 110, [0], ["wire-mid"]);
+    setOn("w-nand-mid", cur.o1 === 1);
+    setAllOn(["w-nand-out", "box-nand-out-y", "nandLamp"], cur.y === 1);
+    $("nandLampText").textContent = show(cur.y);
+
+    let okAll = true;
+    $("nandTableBody").innerHTML = PAIRS.map(([x, y]) => {
+      const t = x & y ? 0 : 1, v = calc(x, y).y, ok = v === t;
+      if (!ok) okAll = false;
+      return `<tr class="tt-row ${x === a && y === b ? "active" : ""}"><td class="py-1.5">${x}</td><td>${y}</td><td class="tt-yours ${yoursCls(v)}">${show(v)}</td><td class="tt-target text-amber-300">${t}</td><td>${mark(ok)}</td></tr>`;
+    }).join("");
+    won = syncWinBanner("nandWinBanner", okAll, won);
+  }
+
+  onSlot("slot-nand-1", slots, "s1", DUAL_L345_OR_FIRST, render);
+  onSlot("slot-nand-2", slots, "s2", SINGLE_CYCLE_PREFER_BUF, render);
+  onLever("nandLeverA", () => { a = a ? 0 : 1; render(); return a; }, 540, 280);
+  onLever("nandLeverB", () => { b = b ? 0 : 1; render(); return b; }, 540, 280);
+  bindControls("nand", {
+    reset: () => Object.assign(slots, { s1: null, s2: null }),
+    solve: () => Object.assign(slots, { s1: "AND", s2: "NOT" }),
+    render,
+  });
+  render();
+</script>

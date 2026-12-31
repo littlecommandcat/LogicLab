@@ -1,0 +1,177 @@
+---
+import Board from "../components/Board.astro";
+import Lamp from "../components/Lamp.astro";
+import LevelHeader from "../components/LevelHeader.astro";
+import Lever from "../components/Lever.astro";
+import PinBox from "../components/PinBox.astro";
+import Slot from "../components/Slot.astro";
+---
+
+<section id="tab-register" class="tab-panel hidden level-panel flex flex-col gap-5">
+  <LevelHeader
+    prefix="rs"
+    title="8. 拼出 RS 鎖存器（1 bit 記憶）"
+    subtitle="目標：兩個交叉回授的雙輸入閘門，實現 <strong>Set / Hold / Reset / Hold</strong>"
+    goal="目標：讓行為表前 4 步全部通過。S=R=1 為禁止狀態，不要同時撥到 1！"
+    hint="提示：這對閘門是對稱的，需要有一種「只要有一邊是 1，就能強制把輸出壓成 0」的性格，這樣 S 或 R 才能各自掌控記憶！"
+    solution={`解答：Q 插槽 = <span class="text-amber-300">NOR</span>、Q′ 插槽 = <span class="text-amber-300">NOR</span>。`}
+    win="恭喜！8 關全部通關！你已經掌握數位邏輯的基礎了！"
+  />
+  <div id="rsForbiddenBox" class="hidden note-forbidden">禁止狀態：S=1 且 R=1 同時成立！輸出失去互補，請把其中一個撥回 0。</div>
+
+  <div class="lever-row flex flex-wrap items-center justify-center gap-5 sm:gap-9">
+    <Lever id="rsLeverS" textId="rsTextS" label="S (Set 存 1)" tone="text-emerald-300" />
+    <Lever id="rsLeverR" textId="rsTextR" label="R (Reset 清 0)" tone="text-rose-300" />
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <Board
+      class="lg:col-span-8 overflow-x-auto"
+      hint="左右滑動空白處看完整電路｜藍/紫線為交叉回授"
+      legend={[
+        { color: "#60a5fa", label: "R 輸入" },
+        { color: "#34d399", label: "S 輸入" },
+        { color: "#38bdf8", label: "Q 回授" },
+        { color: "#c084fc", label: "Q′ 回授" },
+        { color: "#ff2a2a", label: "通電 (1)" },
+      ]}
+    >
+      <svg viewBox="0 0 800 310" class="w-full min-w-[620px] h-auto block">
+        <path id="w-rs-r-in" class="wire wire-a" d="M 80 58 L 230 58" />
+        <path id="w-rs-s-in" class="wire wire-cin" d="M 80 223 L 230 223" />
+        <path id="w-rs-fb-q" class="wire wire-fb-q" d="M 560 78 L 560 175 L 195 175 L 195 263 L 230 263" />
+        <path id="w-rs-fb-qbar" class="wire wire-fb-qb" d="M 640 243 L 640 150 L 210 150 L 210 98 L 230 98" />
+        <path id="w-rs-q" class="wire" d="M 380 78 L 660 78" />
+        <path id="w-rs-qbar" class="wire" d="M 380 243 L 660 243" />
+        <circle id="n-rs-q" class="node-dot" cx="560" cy="78" r="6.5" />
+        <circle id="n-rs-qbar" class="node-dot" cx="640" cy="243" r="6.5" />
+        <PinBox x={15} y={33} label="R" id="box-rs-r" color="#fda4af" />
+        <PinBox x={15} y={198} label="S" id="box-rs-s" color="#6ee7b7" />
+        <Slot id="rs-q" x={230} y={35} w={150} label="Q 插槽（雙）" />
+        <Slot id="rs-qbar" x={230} y={200} w={150} label="Q′ 插槽（雙）" />
+        <PinBox x={660} y={53} w={70} label="Q" id="box-rs-qout" color="#fde047" />
+        <PinBox x={660} y={218} w={70} label="Q′" id="box-rs-qbarout" color="#d4d4d8" />
+      </svg>
+    </Board>
+    <div class="lg:col-span-4 flex flex-col gap-4">
+      <div class="card p-4 flex items-center justify-around">
+        <Lamp id="rsLampQ" textId="rsLampQText" label="記憶 (Q)" />
+        <Lamp id="rsLampQBar" textId="rsLampQBarText" label="反相 (Q′)" labelClass="text-zinc-400" />
+      </div>
+      <div id="rsStatusNote" class="text-center text-sm font-bold text-zinc-300">請先設定 Q 與 Q′ 兩個插槽進行測試</div>
+      <table class="w-full text-center card overflow-hidden text-xs sm:text-sm">
+        <thead>
+          <tr><th class="py-2" rowspan="2">步驟 (S,R)</th><th class="py-2 tt-group-yours" colspan="2">你的</th><th class="py-2 tt-group-target" colspan="2">目標</th><th class="py-2" rowspan="2">狀態</th></tr>
+          <tr><th class="py-1.5 tt-group-yours">Q</th><th class="py-1.5 tt-group-yours">Q′</th><th class="py-1.5 tt-group-target">Q</th><th class="py-1.5 tt-group-target">Q′</th></tr>
+        </thead>
+        <tbody id="rsTableBody" class="font-pixel text-xl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { $, type Bit, type Signal, type Slots, DUAL_FULL_NOT_NOR, bindControls, cycleSlot, evalDual, mark, onLever, renderSlotShape, setAllOn, show, syncWinBanner, updateLeverUI } from "../scripts/circuit";
+
+  let s: Bit = 0, r: Bit = 0, prevQ: Signal = 0, prevQBar: Signal = 1, won = false;
+  const slots: Slots<"q" | "qbar"> = { q: null, qbar: null };
+
+  interface Step { label: string; s: Bit; r: Bit; expectQ: Bit; expectQBar: Bit; forbidden: boolean }
+  interface SimResult { q: Signal; qbar: Signal; unstable: boolean }
+
+  const STEPS: Step[] = [
+    { label: "1. Set 存 1", s: 1, r: 0, expectQ: 1, expectQBar: 0, forbidden: false },
+    { label: "2. Hold 保持 1", s: 0, r: 0, expectQ: 1, expectQBar: 0, forbidden: false },
+    { label: "3. Reset 清 0", s: 0, r: 1, expectQ: 0, expectQBar: 1, forbidden: false },
+    { label: "4. Hold 保持 0", s: 0, r: 0, expectQ: 0, expectQBar: 1, forbidden: false },
+    { label: "5. 禁止 S=R=1", s: 1, r: 1, expectQ: 0, expectQBar: 0, forbidden: true },
+  ];
+
+  function simulate(sv: Bit, rv: Bit, q0: Signal, qb0: Signal): SimResult {
+    if (!slots.q || !slots.qbar) return { q: null, qbar: null, unstable: false };
+    let q = q0, qbar = qb0;
+    for (let i = 0; i < 16; i++) {
+      const nq = evalDual(slots.q, rv, qbar), nqb = evalDual(slots.qbar, sv, q);
+      if (nq === q && nqb === qbar) return { q, qbar, unstable: false };
+      q = nq;
+      qbar = nqb;
+    }
+    return { q: null, qbar: null, unstable: true };
+  }
+
+  const lampText = (res: SimResult, v: Signal): string => (res.unstable ? "!" : show(v));
+
+  function setNote(text: string, color: string) {
+    const el = $("rsStatusNote");
+    el.textContent = text;
+    el.className = `text-center text-sm font-bold ${color}`;
+  }
+
+  function render() {
+    updateLeverUI("rsLeverS", "rsTextS", s);
+    updateLeverUI("rsLeverR", "rsTextR", r);
+    const cur = simulate(s, r, prevQ, prevQBar);
+    if (!cur.unstable && cur.q !== null) {
+      prevQ = cur.q;
+      prevQBar = cur.qbar;
+    }
+    setAllOn(["box-rs-r", "w-rs-r-in"], r);
+    setAllOn(["box-rs-s", "w-rs-s-in"], s);
+    renderSlotShape("shape-rs-q", slots.q, cur.q, [r, cur.qbar], 150, [-20, 20], ["wire-a", "wire-fb-qb"]);
+    renderSlotShape("shape-rs-qbar", slots.qbar, cur.qbar, [s, cur.q], 150, [-20, 20], ["wire-cin", "wire-fb-q"]);
+    const qOn = cur.q === 1, qbOn = cur.qbar === 1;
+    setAllOn(["w-rs-q", "w-rs-fb-q", "n-rs-q", "box-rs-qout", "rsLampQ"], qOn);
+    setAllOn(["w-rs-qbar", "w-rs-fb-qbar", "n-rs-qbar", "box-rs-qbarout", "rsLampQBar"], qbOn);
+    $("rsLampQText").textContent = lampText(cur, cur.q);
+    $("rsLampQBarText").textContent = lampText(cur, cur.qbar);
+    $("rsForbiddenBox").classList.toggle("hidden", !(s === 1 && r === 1));
+
+    if (!slots.q || !slots.qbar) setNote("請先設定 Q 與 Q′ 兩個插槽進行測試", "text-zinc-300");
+    else if (cur.unstable) setNote("訊號震盪不穩定！", "text-rose-400");
+    else if (s === 1 && r === 1) setNote("禁止狀態 S=R=1", "text-rose-400");
+    else setNote(`目前狀態：S=${s}, R=${r} → Q=${cur.q}, Q′=${cur.qbar}`, "text-emerald-300");
+
+    let simQ: Signal = 0, simQBar: Signal = 1, okAll = true;
+    $("rsTableBody").innerHTML = STEPS.map((st) => {
+      const res = simulate(st.s, st.r, simQ, simQBar);
+      if (!res.unstable && res.q !== null) {
+        simQ = res.q;
+        simQBar = res.qbar;
+      }
+      const ok = !res.unstable && res.q === st.expectQ && res.qbar === st.expectQBar;
+      if (!st.forbidden && !ok) okAll = false;
+      const cls = ok ? "text-emerald-300" : "text-sky-300";
+      return `<tr class="tt-row ${st.s === s && st.r === r ? "active" : ""}"><td class="py-1.5 px-1 text-xs sm:text-sm font-bold text-zinc-200">${st.label}</td><td class="tt-yours ${cls}">${lampText(res, res.q)}</td><td class="tt-yours ${cls}">${lampText(res, res.qbar)}</td><td class="tt-target text-amber-300">${st.expectQ}</td><td class="tt-target text-amber-300">${st.expectQBar}</td><td>${mark(ok)}</td></tr>`;
+    }).join("");
+    won = syncWinBanner("rsWinBanner", okAll, won);
+  }
+
+  $("slot-rs-q").addEventListener("click", () => {
+    cycleSlot(slots, "q", DUAL_FULL_NOT_NOR);
+    prevQ = 0;
+    prevQBar = 1;
+    render();
+  });
+  $("slot-rs-qbar").addEventListener("click", () => {
+    cycleSlot(slots, "qbar", DUAL_FULL_NOT_NOR);
+    render();
+  });
+  onLever("rsLeverS", () => { s = s ? 0 : 1; render(); return s; }, 540, 280);
+  onLever("rsLeverR", () => { r = r ? 0 : 1; render(); return r; }, 500, 260);
+  bindControls("rs", {
+    reset: () => {
+      Object.assign(slots, { q: null, qbar: null });
+      s = 0;
+      r = 0;
+      prevQ = 0;
+      prevQBar = 1;
+    },
+    solve: () => {
+      Object.assign(slots, { q: "NOR", qbar: "NOR" });
+      prevQ = 0;
+      prevQBar = 1;
+    },
+    render,
+  });
+  render();
+</script>

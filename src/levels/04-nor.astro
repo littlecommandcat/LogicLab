@@ -1,0 +1,101 @@
+---
+import Board from "../components/Board.astro";
+import Lamp from "../components/Lamp.astro";
+import LevelHeader from "../components/LevelHeader.astro";
+import Lever from "../components/Lever.astro";
+import PinBox from "../components/PinBox.astro";
+import Slot from "../components/Slot.astro";
+---
+
+<section id="tab-nor" class="tab-panel hidden level-panel flex flex-col gap-5">
+  <LevelHeader
+    prefix="nor"
+    title="4. 拼出 NOR 閘"
+    subtitle={`目標：<span class="text-white font-bold">只有 (0,0) 是 1，其餘都是 0</span>`}
+    goal="目標：讓 4 列真值表全部通過（Y = NOR(A,B)）。<br />插槽 1、2 是單輸入（直通 / NOT）；插槽 3 是雙輸入（AND / OR）。"
+    hint="提示：什麼時候 Y 才會亮？當「A 不是 1，而且 B 也不是 1」的時候。想想怎麼把這個條件翻成電路！"
+    solution={`解答：插槽 1 = <span class="text-amber-300">NOT</span>、插槽 2 = <span class="text-amber-300">NOT</span>、插槽 3 = <span class="text-amber-300">AND</span>。`}
+    win="過關！成功拼出 NOR 閘！"
+    next={{ tab: "xor", label: "下一關：XOR →" }}
+  />
+
+  <div class="lever-row flex flex-wrap items-center justify-center gap-6 sm:gap-12">
+    <Lever id="norLeverA" textId="norTextA" label="拉桿 A" />
+    <Lever id="norLeverB" textId="norTextB" label="拉桿 B" />
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <Board class="lg:col-span-8">
+      <svg viewBox="0 0 540 245" class="w-full h-auto block">
+        <path id="w-nor-a" class="wire wire-a" d="M 70 60 L 115 60" />
+        <path id="w-nor-b" class="wire wire-b" d="M 70 185 L 115 185" />
+        <path id="w-nor-n1" class="wire wire-a" d="M 225 60 L 270 60 L 270 105 L 300 105" />
+        <path id="w-nor-n2" class="wire wire-b" d="M 225 185 L 270 185 L 270 145 L 300 145" />
+        <path id="w-nor-out" class="wire" d="M 450 125 L 472 125" />
+        <PinBox x={10} y={35} w={60} label="A" id="box-nor-in-a" color="#93c5fd" />
+        <PinBox x={10} y={160} w={60} label="B" id="box-nor-in-b" color="#d8b4fe" />
+        <Slot id="nor-1" x={115} y={17} w={110} label="插槽 1（單）" />
+        <Slot id="nor-2" x={115} y={142} w={110} label="插槽 2（單）" />
+        <Slot id="nor-3" x={300} y={82} w={150} label="插槽 3（雙）" />
+        <PinBox x={472} y={100} w={60} label="Y" id="box-nor-out-y" color="#fde047" />
+      </svg>
+    </Board>
+    <div class="lg:col-span-4 flex flex-col items-center gap-4">
+      <Lamp id="norLamp" textId="norLampText" label="輸出 Y" inside />
+      <table class="w-full text-center card overflow-hidden text-sm">
+        <thead><tr><th class="py-2">A</th><th class="py-2">B</th><th class="py-2 tt-group-yours">你的 Y</th><th class="py-2 tt-group-target">目標</th><th class="py-2">狀態</th></tr></thead>
+        <tbody id="norTableBody" class="font-pixel text-2xl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    $, PAIRS, type Bit, type Slots, DUAL_L345_OR_FIRST, SINGLE_CYCLE_PREFER_BUF,
+    bindControls, evalDual, evalSingle, mark, onLever, onSlot, renderSlotShape, setAllOn, setOn, show, syncWinBanner, updateLeverUI, yoursCls,
+  } from "../scripts/circuit";
+
+  let a: Bit = 0, b: Bit = 0, won = false;
+  const slots: Slots<"s1" | "s2" | "s3"> = { s1: null, s2: null, s3: null };
+
+  const calc = (x: Bit, y: Bit) => {
+    const n1 = evalSingle(slots.s1, x), n2 = evalSingle(slots.s2, y);
+    return { n1, n2, y: evalDual(slots.s3, n1, n2) };
+  };
+
+  function render() {
+    updateLeverUI("norLeverA", "norTextA", a);
+    updateLeverUI("norLeverB", "norTextB", b);
+    const cur = calc(a, b);
+    setAllOn(["w-nor-a", "box-nor-in-a"], a);
+    setAllOn(["w-nor-b", "box-nor-in-b"], b);
+    renderSlotShape("shape-nor-1", slots.s1, cur.n1, [a], 110, [0], ["wire-a"], "wire-a");
+    renderSlotShape("shape-nor-2", slots.s2, cur.n2, [b], 110, [0], ["wire-b"], "wire-b");
+    renderSlotShape("shape-nor-3", slots.s3, cur.y, [cur.n1, cur.n2], 150, [-20, 20], ["wire-a", "wire-b"]);
+    setOn("w-nor-n1", cur.n1 === 1);
+    setOn("w-nor-n2", cur.n2 === 1);
+    setAllOn(["w-nor-out", "box-nor-out-y", "norLamp"], cur.y === 1);
+    $("norLampText").textContent = show(cur.y);
+
+    let okAll = true;
+    $("norTableBody").innerHTML = PAIRS.map(([x, y]) => {
+      const t = x | y ? 0 : 1, v = calc(x, y).y, ok = v === t;
+      if (!ok) okAll = false;
+      return `<tr class="tt-row ${x === a && y === b ? "active" : ""}"><td class="py-1.5">${x}</td><td>${y}</td><td class="tt-yours ${yoursCls(v)}">${show(v)}</td><td class="tt-target text-amber-300">${t}</td><td>${mark(ok)}</td></tr>`;
+    }).join("");
+    won = syncWinBanner("norWinBanner", okAll, won);
+  }
+
+  onSlot("slot-nor-1", slots, "s1", SINGLE_CYCLE_PREFER_BUF, render);
+  onSlot("slot-nor-2", slots, "s2", SINGLE_CYCLE_PREFER_BUF, render);
+  onSlot("slot-nor-3", slots, "s3", DUAL_L345_OR_FIRST, render);
+  onLever("norLeverA", () => { a = a ? 0 : 1; render(); return a; }, 540, 280);
+  onLever("norLeverB", () => { b = b ? 0 : 1; render(); return b; }, 540, 280);
+  bindControls("nor", {
+    reset: () => Object.assign(slots, { s1: null, s2: null, s3: null }),
+    solve: () => Object.assign(slots, { s1: "NOT", s2: "NOT", s3: "AND" }),
+    render,
+  });
+  render();
+</script>

@@ -1,0 +1,16 @@
+---
+interface Props {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  label: string;
+}
+const { id, x, y, w, label } = Astro.props;
+---
+
+<g class="slot-group" id={`slot-${id}`} role="button" tabindex="0" aria-label={label} transform={`translate(${x}, ${y})`}>
+  <rect class="slot-hit" width={w} height="86" />
+  <g class="slot-shape" id={`shape-${id}`}></g>
+  <text class="slot-role" x={w / 2} y="12">{label}</text>
+</g>

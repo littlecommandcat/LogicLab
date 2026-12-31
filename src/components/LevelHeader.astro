@@ -1,0 +1,36 @@
+---
+interface Props {
+  prefix: string;
+  title: string;
+  subtitle: string;
+  goal: string;
+  hint: string;
+  solution: string;
+  win: string;
+  next?: { tab: string; label: string };
+}
+const { prefix, title, subtitle, goal, hint, solution, win, next } = Astro.props;
+---
+
+<div class="level-head">
+  <div>
+    <h2 class="text-xl sm:text-2xl font-black text-amber-300">{title}</h2>
+    <p class="text-sm sm:text-base text-zinc-300" set:html={subtitle} />
+  </div>
+  <div class="level-actions">
+    <button id={`${prefix}HintBtn`} class="btn">提示</button>
+    <button id={`${prefix}ResetBtn`} class="btn">重設</button>
+    <button id={`${prefix}SolveBtn`} class="btn">看解答</button>
+  </div>
+</div>
+<div class="goal-box" set:html={goal} />
+<div id={`${prefix}HintBox`} class="hidden note note-hint" set:html={hint} />
+<div id={`${prefix}SolveBox`} class="hidden note note-solve" set:html={solution} />
+<div id={`${prefix}WinBanner`} class="hidden win-banner">
+  <span set:html={win} />
+  {next && (
+    <button type="button" class="btn btn-primary" data-next-tab={next.tab}>
+      {next.label}
+    </button>
+  )}
+</div>

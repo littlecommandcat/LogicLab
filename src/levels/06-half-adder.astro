@@ -1,0 +1,110 @@
+---
+import Board from "../components/Board.astro";
+import Lamp from "../components/Lamp.astro";
+import LevelHeader from "../components/LevelHeader.astro";
+import Lever from "../components/Lever.astro";
+import PinBox from "../components/PinBox.astro";
+import Slot from "../components/Slot.astro";
+---
+
+<section id="tab-adder" class="tab-panel hidden level-panel flex flex-col gap-5">
+  <LevelHeader
+    prefix="add"
+    title="6. 拼出半加器（Half Adder）"
+    subtitle={`目標：二進位加法 <span class="text-white font-bold">A + B = 進位(C) + 本位(S)</span>`}
+    goal="目標：讓 4 列真值表全部通過（本位 S、進位 C 都符合 1+1=10）。"
+    hint="提示：用十進位加法去對照二進位「0、1、10」——看看右邊「本位」和「進位」各自的 0/1 規律，是不是跟前面學過的兩個閘門一模一樣？"
+    solution={`解答：本位 (Sum) = <span class="text-amber-300">XOR</span>、進位 (Carry) = <span class="text-amber-300">AND</span>。`}
+    win="過關！成功拼出半加器！"
+    next={{ tab: "fulladder", label: "下一關：全加器 →" }}
+  />
+
+  <div class="lever-row flex flex-wrap items-center justify-center gap-6 sm:gap-12">
+    <Lever id="addLeverA" textId="addTextA" label="拉桿 A" />
+    <Lever id="addLeverB" textId="addTextB" label="拉桿 B" />
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <Board class="lg:col-span-8 overflow-x-auto">
+      <svg viewBox="0 0 640 280" class="w-full min-w-[480px] h-auto block">
+        <path id="w-add-a-main" class="wire wire-a" d="M 85 70 L 180 70" />
+        <path id="w-add-a-sum" class="wire wire-a" d="M 180 70 L 260 70" />
+        <path id="w-add-a-carry" class="wire wire-a" d="M 180 70 L 180 185 L 260 185" />
+        <path id="w-add-b-main" class="wire wire-b" d="M 85 215 L 145 215" />
+        <path id="w-add-b-carry" class="wire wire-b" d="M 145 215 L 260 215" />
+        <path id="w-add-b-sum" class="wire wire-b" d="M 145 215 L 145 100 L 260 100" />
+        <circle id="n-add-a" class="node-dot node-a" cx="180" cy="70" r="6.5" />
+        <circle id="n-add-b" class="node-dot node-b" cx="145" cy="215" r="6.5" />
+        <path id="w-add-sum-out" class="wire" d="M 420 85 L 550 85" />
+        <path id="w-add-carry-out" class="wire" d="M 420 200 L 550 200" />
+        <PinBox x={20} y={45} label="A" id="box-add-in-a" color="#93c5fd" />
+        <PinBox x={20} y={190} label="B" id="box-add-in-b" color="#d8b4fe" />
+        <Slot id="add-sum" x={260} y={42} w={160} label="本位 Sum（雙）" />
+        <Slot id="add-carry" x={260} y={157} w={160} label="進位 Carry（雙）" />
+        <PinBox x={550} y={60} w={70} label="S" id="box-add-out-s" color="#fde047" />
+        <PinBox x={550} y={175} w={70} label="C" id="box-add-out-c" color="#fb923c" />
+      </svg>
+    </Board>
+    <div class="lg:col-span-4 flex flex-col gap-4">
+      <div class="card p-4 flex flex-col items-center gap-3">
+        <div class="flex items-center justify-around w-full">
+          <Lamp id="lampCarry" textId="lampCarryText" label="進位 (C)" labelClass="text-orange-300" />
+          <Lamp id="lampSum" textId="lampSumText" label="本位 (S)" />
+        </div>
+        <div id="addDecimalText" class="text-base font-black text-emerald-300">十進位結果：-</div>
+      </div>
+      <table class="w-full text-center card overflow-hidden text-sm">
+        <thead>
+          <tr><th class="py-2" rowspan="2">A</th><th class="py-2" rowspan="2">B</th><th class="py-2 tt-group-yours" colspan="2">你的輸出</th><th class="py-2 tt-group-target" colspan="2">目標</th><th class="py-2" rowspan="2">狀態</th></tr>
+          <tr><th class="py-1.5 tt-group-yours">S</th><th class="py-1.5 tt-group-yours">C</th><th class="py-1.5 tt-group-target">S</th><th class="py-1.5 tt-group-target">C</th></tr>
+        </thead>
+        <tbody id="addTableBody" class="font-pixel text-2xl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    $, PAIRS, type Bit, type Slots, DUAL_FULL_NOT_AND, DUAL_FULL_NOT_XOR,
+    bindControls, evalDual, mark, onLever, onSlot, renderSlotShape, setAllOn, show, syncWinBanner, updateLeverUI, yoursCls,
+  } from "../scripts/circuit";
+
+  let a: Bit = 0, b: Bit = 0, won = false;
+  const slots: Slots<"sum" | "carry"> = { sum: null, carry: null };
+
+  function render() {
+    updateLeverUI("addLeverA", "addTextA", a);
+    updateLeverUI("addLeverB", "addTextB", b);
+    const s = evalDual(slots.sum, a, b), c = evalDual(slots.carry, a, b);
+    setAllOn(["w-add-a-main", "w-add-a-sum", "w-add-a-carry", "n-add-a", "box-add-in-a"], a);
+    setAllOn(["w-add-b-main", "w-add-b-sum", "w-add-b-carry", "n-add-b", "box-add-in-b"], b);
+    renderSlotShape("shape-add-sum", slots.sum, s, [a, b], 160, [-15, 15], ["wire-a", "wire-b"]);
+    renderSlotShape("shape-add-carry", slots.carry, c, [a, b], 160, [-15, 15], ["wire-a", "wire-b"]);
+    setAllOn(["w-add-sum-out", "box-add-out-s", "lampSum"], s === 1);
+    setAllOn(["w-add-carry-out", "box-add-out-c", "lampCarry"], c === 1);
+    $("lampSumText").textContent = show(s);
+    $("lampCarryText").textContent = show(c);
+    $("addDecimalText").textContent = c === null || s === null ? "十進位結果：-" : `十進位結果：${c * 2 + s}`;
+
+    let okAll = true;
+    $("addTableBody").innerHTML = PAIRS.map(([x, y]) => {
+      const tC = x & y, tS = x ^ y, yC = evalDual(slots.carry, x, y), yS = evalDual(slots.sum, x, y);
+      const ok = yC === tC && yS === tS;
+      if (!ok) okAll = false;
+      return `<tr class="tt-row ${x === a && y === b ? "active" : ""}"><td class="py-1">${x}</td><td>${y}</td><td class="tt-yours ${yoursCls(yS)}">${show(yS)}</td><td class="tt-yours ${yoursCls(yC)}">${show(yC)}</td><td class="tt-target text-amber-300">${tS}</td><td class="tt-target text-amber-300">${tC}</td><td>${mark(ok)}</td></tr>`;
+    }).join("");
+    won = syncWinBanner("addWinBanner", okAll, won);
+  }
+
+  onSlot("slot-add-sum", slots, "sum", DUAL_FULL_NOT_XOR, render);
+  onSlot("slot-add-carry", slots, "carry", DUAL_FULL_NOT_AND, render);
+  onLever("addLeverA", () => { a = a ? 0 : 1; render(); return a; }, 540, 280);
+  onLever("addLeverB", () => { b = b ? 0 : 1; render(); return b; }, 540, 280);
+  bindControls("add", {
+    reset: () => Object.assign(slots, { sum: null, carry: null }),
+    solve: () => Object.assign(slots, { sum: "XOR", carry: "AND" }),
+    render,
+  });
+  render();
+</script>

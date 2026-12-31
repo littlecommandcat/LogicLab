@@ -1,0 +1,15 @@
+---
+interface Props {
+  id: string;
+  textId: string;
+  label: string;
+  tone?: string;
+}
+const { id, textId, label, tone = "text-zinc-100" } = Astro.props;
+---
+
+<button id={id} type="button" class="lever-btn" aria-pressed="false">
+  <span class:list={["lever-label", tone]}>{label}</span>
+  <span class="lever-track"><span class="lever-knob"></span></span>
+  <span class="lever-value font-pixel" id={textId}>0</span>
+</button>

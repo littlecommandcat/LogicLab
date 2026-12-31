@@ -1,0 +1,72 @@
+---
+import Board from "../components/Board.astro";
+import Lever from "../components/Lever.astro";
+import PinBox from "../components/PinBox.astro";
+---
+
+<section id="tab-not" class="tab-panel level-panel flex flex-col gap-5">
+  <div>
+    <h2 class="text-xl sm:text-2xl font-black text-amber-300">1. NOT 介紹：訊號反向器（介紹關卡）</h2>
+    <p class="text-sm sm:text-base text-zinc-300 mt-1">撥動拉桿 A，觀察 <strong>NOT 閘（三角形＋輸出小圓）</strong> 如何把 0 變 1、1 變 0。</p>
+  </div>
+
+  <div class="flex items-center justify-center">
+    <Lever id="notLeverA" textId="notTextA" label="拉桿 A" />
+  </div>
+
+  <Board>
+    <svg viewBox="0 0 500 130" class="w-full h-auto block">
+      <path id="w-l1-a" class="wire wire-a" d="M 80 65 L 185 65" />
+      <path id="w-l1-out" class="wire" d="M 247 65 L 365 65" />
+      <PinBox x={15} y={40} label="A" id="box-l1-a" color="#93c5fd" />
+      <g id="box-l1-not" class="gate-shape">
+        <path class="gate-main" d="M 185 40 L 233 65 L 185 90 Z" />
+        <circle class="gate-main" cx="240" cy="65" r="7" />
+      </g>
+      <text x="212" y="112" text-anchor="middle" fill="#fde68a" font-size="16" font-weight="900">NOT（反向）</text>
+      <g transform="translate(365, 38)">
+        <rect width="120" height="54" rx="10" class="gate-box" id="box-l1-val" />
+        <text x="60" y="35" text-anchor="middle" fill="#fde047" class="font-pixel text-2xl font-bold" id="txt-l1-val">¬A = 1</text>
+      </g>
+    </svg>
+  </Board>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+    <div class="card p-4">
+      <h3 class="text-lg font-black text-amber-300">記住這個特性</h3>
+      <p class="text-sm text-zinc-300 mt-1 leading-relaxed">
+        <strong>NOT 閘只有 1 個輸入</strong>，功能就像紅石火把反相器：輸入 0 輸出 1；輸入 1 輸出 0。<br />
+        小提醒：之後在單輸入插槽裡，如果<strong>不想反向</strong>，可以選<strong>直通（延遲線三角形，沒有小圓）</strong>！
+      </p>
+    </div>
+    <table class="w-full text-center card overflow-hidden text-sm sm:text-base">
+      <thead><tr><th class="py-2">輸入 A</th><th class="py-2 text-amber-300">NOT A</th></tr></thead>
+      <tbody id="l1NotTable" class="font-pixel text-2xl"></tbody>
+    </table>
+  </div>
+
+  <button type="button" class="btn btn-primary btn-block" data-next-tab="andor">下一關：AND / OR 介紹 →</button>
+</section>
+
+<script>
+  import { $, type Bit, onLever, setOn, updateLeverUI } from "../scripts/circuit";
+
+  let a: Bit = 0;
+
+  function render() {
+    updateLeverUI("notLeverA", "notTextA", a);
+    const out = a ? 0 : 1;
+    setOn("w-l1-a", a);
+    setOn("box-l1-a", a);
+    setOn("box-l1-not", out);
+    setOn("w-l1-out", out);
+    setOn("box-l1-val", out);
+    $("txt-l1-val").textContent = `¬A = ${out}`;
+    $("l1NotTable").innerHTML = ([0, 1] as Bit[])
+      .map((v: Bit) => `<tr class="tt-row ${v === a ? "active" : ""}"><td class="py-2">${v}</td><td class="text-amber-300">${v ? 0 : 1}</td></tr>`)
+      .join("");
+  }
+
+  onLever("notLeverA", () => { a = a ? 0 : 1; render(); return a; }, 520, 260);
+  render();
+</script>

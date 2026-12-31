@@ -1,0 +1,116 @@
+---
+import Board from "../components/Board.astro";
+import Lamp from "../components/Lamp.astro";
+import LevelHeader from "../components/LevelHeader.astro";
+import Lever from "../components/Lever.astro";
+import PinBox from "../components/PinBox.astro";
+import Slot from "../components/Slot.astro";
+---
+
+<section id="tab-xor" class="tab-panel hidden level-panel flex flex-col gap-5">
+  <LevelHeader
+    prefix="xor"
+    title="5. 拼出 XOR 閘"
+    subtitle={`目標：<span class="text-white font-bold">兩個輸入不同時為 1，相同時為 0</span>`}
+    goal="目標：讓 4 列真值表全部通過（Y = XOR(A,B)）。<br />插槽 1、2、4 是雙輸入（AND / OR）；插槽 3 是單輸入（直通 / NOT）。"
+    hint="提示：可以把「不同」拆成兩個條件同時滿足：① 至少有一邊是亮的；② 不能兩邊同時是亮的。試著把上、下兩條路分別負責這兩件事！"
+    solution={`解答：插槽 1 = <span class="text-amber-300">OR</span>、插槽 2 = <span class="text-amber-300">AND</span>、插槽 3 = <span class="text-amber-300">NOT</span>、插槽 4 = <span class="text-amber-300">AND</span>。`}
+    win="過關！成功拼出 XOR 閘！"
+    next={{ tab: "adder", label: "下一關：半加器 →" }}
+  />
+
+  <div class="lever-row flex flex-wrap items-center justify-center gap-6 sm:gap-12">
+    <Lever id="xorLeverA" textId="xorTextA" label="拉桿 A" />
+    <Lever id="xorLeverB" textId="xorTextB" label="拉桿 B" />
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <Board
+      class="lg:col-span-8 overflow-x-auto"
+      hint="左右滑動空白處看完整電路｜直接點「?」插槽切換閘門"
+      legend={[{ color: "#60a5fa", label: "A" }, { color: "#a78bfa", label: "B" }, { color: "#fbbf24", label: "中間訊號" }, { color: "#ff2a2a", label: "通電 (1)" }]}
+    >
+      <svg viewBox="0 0 760 320" class="w-full min-w-[600px] h-auto block">
+        <path id="w-xor-a-main" class="wire wire-a" d="M 80 75 L 180 75" />
+        <path id="w-xor-a-s1" class="wire wire-a" d="M 180 75 L 250 75" />
+        <path id="w-xor-a-s2" class="wire wire-a" d="M 180 75 L 180 205 L 250 205" />
+        <path id="w-xor-b-main" class="wire wire-b" d="M 80 245 L 145 245" />
+        <path id="w-xor-b-s2" class="wire wire-b" d="M 145 245 L 250 245" />
+        <path id="w-xor-b-s1" class="wire wire-b" d="M 145 245 L 145 115 L 250 115" />
+        <circle id="n-xor-a" class="node-dot node-a" cx="180" cy="75" r="6.5" />
+        <circle id="n-xor-b" class="node-dot node-b" cx="145" cy="245" r="6.5" />
+        <path id="w-xor-s1-s4" class="wire wire-mid" d="M 380 95 L 515 95 L 515 140 L 555 140" />
+        <path id="w-xor-s2-s3" class="wire wire-mid" d="M 380 225 L 415 225" />
+        <path id="w-xor-s3-s4" class="wire wire-mid" d="M 505 225 L 515 225 L 515 180 L 555 180" />
+        <path id="w-xor-out" class="wire" d="M 685 160 L 750 160" />
+        <PinBox x={15} y={50} label="A" id="box-xor-in-a" color="#93c5fd" />
+        <PinBox x={15} y={220} label="B" id="box-xor-in-b" color="#d8b4fe" />
+        <Slot id="xor-1" x={250} y={52} w={130} label="插槽 1（雙）" />
+        <Slot id="xor-2" x={250} y={182} w={130} label="插槽 2（雙）" />
+        <Slot id="xor-3" x={415} y={182} w={90} label="插槽 3（單）" />
+        <Slot id="xor-4" x={555} y={117} w={130} label="插槽 4（雙）" />
+      </svg>
+    </Board>
+    <div class="lg:col-span-4 flex flex-col items-center gap-4">
+      <Lamp id="xorLamp" textId="xorLampText" label="輸出 Y" inside />
+      <table class="w-full text-center card overflow-hidden text-sm">
+        <thead><tr><th class="py-2">A</th><th class="py-2">B</th><th class="py-2 tt-group-yours">你的 Y</th><th class="py-2 tt-group-target">目標</th><th class="py-2">狀態</th></tr></thead>
+        <tbody id="xorTableBody" class="font-pixel text-2xl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    $, PAIRS, type Bit, type Slots, DUAL_L345_AND_FIRST, DUAL_L345_OR_FIRST, SINGLE_CYCLE_PREFER_BUF,
+    bindControls, evalDual, evalSingle, mark, onLever, onSlot, renderSlotShape, setAllOn, setOn, show, syncWinBanner, updateLeverUI, yoursCls,
+  } from "../scripts/circuit";
+
+  let a: Bit = 0, b: Bit = 0, won = false;
+  const slots: Slots<"s1" | "s2" | "s3" | "s4"> = { s1: null, s2: null, s3: null, s4: null };
+
+  function calc(x: Bit, y: Bit) {
+    const o1 = evalDual(slots.s1, x, y), o2 = evalDual(slots.s2, x, y);
+    const o3 = evalSingle(slots.s3, o2), o4 = evalDual(slots.s4, o1, o3);
+    return { o1, o2, o3, o4 };
+  }
+
+  function render() {
+    updateLeverUI("xorLeverA", "xorTextA", a);
+    updateLeverUI("xorLeverB", "xorTextB", b);
+    const cur = calc(a, b);
+    setAllOn(["w-xor-a-main", "w-xor-a-s1", "w-xor-a-s2", "n-xor-a", "box-xor-in-a"], a);
+    setAllOn(["w-xor-b-main", "w-xor-b-s1", "w-xor-b-s2", "n-xor-b", "box-xor-in-b"], b);
+    renderSlotShape("shape-xor-1", slots.s1, cur.o1, [a, b], 130, [-20, 20], ["wire-a", "wire-b"], "wire-mid");
+    renderSlotShape("shape-xor-2", slots.s2, cur.o2, [a, b], 130, [-20, 20], ["wire-a", "wire-b"], "wire-mid");
+    renderSlotShape("shape-xor-3", slots.s3, cur.o3, [cur.o2], 90, [0], ["wire-mid"], "wire-mid");
+    renderSlotShape("shape-xor-4", slots.s4, cur.o4, [cur.o1, cur.o3], 130, [-20, 20], ["wire-mid", "wire-mid"]);
+    setOn("w-xor-s1-s4", cur.o1 === 1);
+    setOn("w-xor-s2-s3", cur.o2 === 1);
+    setOn("w-xor-s3-s4", cur.o3 === 1);
+    setAllOn(["w-xor-out", "xorLamp"], cur.o4 === 1);
+    $("xorLampText").textContent = show(cur.o4);
+
+    let okAll = true;
+    $("xorTableBody").innerHTML = PAIRS.map(([x, y]) => {
+      const t = x ^ y, v = calc(x, y).o4, ok = v === t;
+      if (!ok) okAll = false;
+      return `<tr class="tt-row ${x === a && y === b ? "active" : ""}"><td class="py-1.5">${x}</td><td>${y}</td><td class="tt-yours ${yoursCls(v)}">${show(v)}</td><td class="tt-target text-amber-300">${t}</td><td>${mark(ok)}</td></tr>`;
+    }).join("");
+    won = syncWinBanner("xorWinBanner", okAll, won);
+  }
+
+  onSlot("slot-xor-1", slots, "s1", DUAL_L345_AND_FIRST, render);
+  onSlot("slot-xor-2", slots, "s2", DUAL_L345_OR_FIRST, render);
+  onSlot("slot-xor-3", slots, "s3", SINGLE_CYCLE_PREFER_BUF, render);
+  onSlot("slot-xor-4", slots, "s4", DUAL_L345_OR_FIRST, render);
+  onLever("xorLeverA", () => { a = a ? 0 : 1; render(); return a; }, 520, 260);
+  onLever("xorLeverB", () => { b = b ? 0 : 1; render(); return b; }, 520, 260);
+  bindControls("xor", {
+    reset: () => Object.assign(slots, { s1: null, s2: null, s3: null, s4: null }),
+    solve: () => Object.assign(slots, { s1: "OR", s2: "AND", s3: "NOT", s4: "AND" }),
+    render,
+  });
+  render();
+</script>

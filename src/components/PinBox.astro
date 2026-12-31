@@ -1,0 +1,24 @@
+---
+interface Props {
+  x: number;
+  y: number;
+  label: string;
+  id?: string;
+  w?: number;
+  h?: number;
+  color?: string;
+  plain?: boolean;
+}
+const { x, y, label, id, w = 65, h = 50, color = "#fff", plain = false } = Astro.props;
+---
+
+<g transform={`translate(${x}, ${y})`}>
+  <rect width={w} height={h} rx="8" class="gate-box" id={id} />
+  {
+    plain ? (
+      <text x={w / 2} y={h / 2 + 7} text-anchor="middle" fill={color} font-size="20" font-weight="900">{label}</text>
+    ) : (
+      <text x={w / 2} y={h / 2 + 9} text-anchor="middle" fill={color} class="font-pixel text-3xl font-bold">{label}</text>
+    )
+  }
+</g>

@@ -1,0 +1,101 @@
+---
+import Board from "../components/Board.astro";
+import Lever from "../components/Lever.astro";
+import PinBox from "../components/PinBox.astro";
+---
+
+<section id="tab-andor" class="tab-panel hidden level-panel flex flex-col gap-5">
+  <div>
+    <h2 class="text-xl sm:text-2xl font-black text-amber-300">2. AND / OR 介紹：雙輸入邏輯閘（介紹關卡）</h2>
+    <p class="text-sm sm:text-base text-zinc-300 mt-1">撥動拉桿 A、B，比較 <strong>AND（串聯）</strong> 與 <strong>OR（並聯）</strong> 的差異。</p>
+  </div>
+
+  <div class="lever-row flex flex-wrap items-center justify-center gap-6 sm:gap-12">
+    <Lever id="aoLeverA" textId="aoTextA" label="拉桿 A" />
+    <Lever id="aoLeverB" textId="aoTextB" label="拉桿 B" />
+  </div>
+
+  <Board legend={[{ color: "#60a5fa", label: "A 輸入" }, { color: "#a78bfa", label: "B 輸入" }, { color: "#ff2a2a", label: "通電 (1)" }]}>
+    <svg viewBox="0 0 600 220" class="w-full h-auto block">
+      <path id="w-ao-a-main" class="wire wire-a" d="M 75 65 L 135 65" />
+      <path id="w-ao-a-and" class="wire wire-a" d="M 135 65 L 135 45 L 250 45" />
+      <path id="w-ao-a-or" class="wire wire-a" d="M 135 65 L 135 145 L 274 145" />
+      <path id="w-ao-b-main" class="wire wire-b" d="M 75 173 L 175 173" />
+      <path id="w-ao-b-and" class="wire wire-b" d="M 175 173 L 175 73 L 250 73" />
+      <path id="w-ao-b-or" class="wire wire-b" d="M 175 173 L 274 173" />
+      <circle id="n-ao-a" class="node-dot node-a" cx="135" cy="65" r="6.5" />
+      <circle id="n-ao-b" class="node-dot node-b" cx="175" cy="173" r="6.5" />
+
+      <path id="w-ao-out-and" class="wire" d="M 302 59 L 430 59" />
+      <path id="w-ao-out-or" class="wire" d="M 304 159 L 430 159" />
+
+      <PinBox x={10} y={40} label="A" id="box-ao-a" color="#93c5fd" />
+      <PinBox x={10} y={148} label="B" id="box-ao-b" color="#d8b4fe" />
+
+      <g id="box-ao-and" class="gate-shape">
+        <path class="gate-main" d="M 250 35 L 278 35 A 24 24 0 0 1 278 83 L 250 83 Z" />
+      </g>
+      <text x="276" y="104" text-anchor="middle" fill="#fde68a" font-size="16" font-weight="900">AND（都要1）</text>
+
+      <g id="box-ao-or" class="gate-shape">
+        <path class="gate-main" d="M 264 135 C 290 137, 302 147, 304 159 C 302 171, 290 181, 264 183 C 276 171, 276 147, 264 135 Z" />
+      </g>
+      <text x="276" y="204" text-anchor="middle" fill="#fde68a" font-size="16" font-weight="900">OR（任一1）</text>
+
+      <g transform="translate(430, 32)">
+        <rect width="155" height="54" rx="10" class="gate-box" id="box-ao-val-and" />
+        <text x="77.5" y="35" text-anchor="middle" fill="#fde047" class="font-pixel text-2xl font-bold" id="txt-ao-val-and">A·B = 0</text>
+      </g>
+      <g transform="translate(430, 132)">
+        <rect width="155" height="54" rx="10" class="gate-box" id="box-ao-val-or" />
+        <text x="77.5" y="35" text-anchor="middle" fill="#fde047" class="font-pixel text-2xl font-bold" id="txt-ao-val-or">A+B = 0</text>
+      </g>
+    </svg>
+  </Board>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="card p-4 flex flex-col gap-2">
+      <h3 class="text-lg font-black text-amber-300">AND：兩個都 1 才亮</h3>
+      <table class="w-full text-center text-sm">
+        <thead><tr><th class="py-1.5">A</th><th class="py-1.5">B</th><th class="py-1.5 text-amber-300">AND</th></tr></thead>
+        <tbody id="aoAndTable" class="font-pixel text-2xl"></tbody>
+      </table>
+    </div>
+    <div class="card p-4 flex flex-col gap-2">
+      <h3 class="text-lg font-black text-amber-300">OR：至少一個 1 就亮</h3>
+      <table class="w-full text-center text-sm">
+        <thead><tr><th class="py-1.5">A</th><th class="py-1.5">B</th><th class="py-1.5 text-amber-300">OR</th></tr></thead>
+        <tbody id="aoOrTable" class="font-pixel text-2xl"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <button type="button" class="btn btn-primary btn-block" data-next-tab="nand">下一關：挑戰 NAND →</button>
+</section>
+
+<script>
+  import { $, PAIRS, type Bit, onLever, setAllOn, updateLeverUI } from "../scripts/circuit";
+
+  let a: Bit = 0, b: Bit = 0;
+
+  const rows = (fn: (x: Bit, y: Bit) => number) =>
+    PAIRS.map(([x, y]) => `<tr class="tt-row ${x === a && y === b ? "active" : ""}"><td class="py-1.5">${x}</td><td>${y}</td><td class="text-amber-300">${fn(x, y)}</td></tr>`).join("");
+
+  function render() {
+    updateLeverUI("aoLeverA", "aoTextA", a);
+    updateLeverUI("aoLeverB", "aoTextB", b);
+    const andV = a & b, orV = a | b;
+    setAllOn(["w-ao-a-main", "w-ao-a-and", "w-ao-a-or", "n-ao-a", "box-ao-a"], a);
+    setAllOn(["w-ao-b-main", "w-ao-b-and", "w-ao-b-or", "n-ao-b", "box-ao-b"], b);
+    setAllOn(["box-ao-and", "w-ao-out-and", "box-ao-val-and"], andV);
+    setAllOn(["box-ao-or", "w-ao-out-or", "box-ao-val-or"], orV);
+    $("txt-ao-val-and").textContent = `A·B = ${andV}`;
+    $("txt-ao-val-or").textContent = `A+B = ${orV}`;
+    $("aoAndTable").innerHTML = rows((x, y) => x & y);
+    $("aoOrTable").innerHTML = rows((x, y) => x | y);
+  }
+
+  onLever("aoLeverA", () => { a = a ? 0 : 1; render(); return a; }, 520, 260);
+  onLever("aoLeverB", () => { b = b ? 0 : 1; render(); return b; }, 520, 260);
+  render();
+</script>

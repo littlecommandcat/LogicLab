@@ -1,0 +1,23 @@
+---
+interface Props {
+  tabs: { id: string; tab: string }[];
+}
+const { tabs } = Astro.props;
+---
+
+<nav class="level-nav" aria-label="關卡">
+  {
+    tabs.map((t, i) => (
+      <button
+        type="button"
+        data-tab={t.id}
+        class:list={["tab-btn", i === 0 && "active-tab"]}
+        aria-label={`第 ${i + 1} 關：${t.tab}`}
+        aria-current={i === 0 ? "true" : undefined}
+      >
+        <span class="tab-num">{i + 1}</span>
+        <span class="tab-name">{t.tab}</span>
+      </button>
+    ))
+  }
+</nav>

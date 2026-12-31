@@ -1,0 +1,48 @@
+---
+import Base from "../layouts/Base.astro";
+import Header from "../components/Header.astro";
+import IntroOverlay from "../components/IntroOverlay.astro";
+import TabNav from "../components/TabNav.astro";
+import Not from "../levels/01-not.astro";
+import AndOr from "../levels/02-and-or.astro";
+import Nand from "../levels/03-nand.astro";
+import Nor from "../levels/04-nor.astro";
+import Xor from "../levels/05-xor.astro";
+import HalfAdder from "../levels/06-half-adder.astro";
+import FullAdder from "../levels/07-full-adder.astro";
+import RsLatch from "../levels/08-rs-latch.astro";
+
+const tabs = [
+  { id: "not", tab: "NOT 介紹" },
+  { id: "andor", tab: "AND / OR" },
+  { id: "nand", tab: "NAND" },
+  { id: "nor", tab: "NOR" },
+  { id: "xor", tab: "XOR" },
+  { id: "adder", tab: "半加器" },
+  { id: "fulladder", tab: "全加器" },
+  { id: "register", tab: "RS 鎖存器" },
+];
+---
+
+<Base title="電路互動挑戰">
+  <IntroOverlay />
+  <div class="max-w-6xl flex flex-col gap-5">
+    <Header />
+    <TabNav tabs={tabs} />
+    <Not />
+    <AndOr />
+    <Nand />
+    <Nor />
+    <Xor />
+    <HalfAdder />
+    <FullAdder />
+    <RsLatch />
+    <footer class="text-center text-xs text-zinc-500 pb-2">
+      電路互動挑戰· 單輸入僅限直通/NOT · 雙輸入不含 NOT
+    </footer>
+  </div>
+</Base>
+
+<script>
+  import "../scripts/app";
+</script>

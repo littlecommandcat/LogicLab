@@ -1,0 +1,25 @@
+---
+interface Props {
+  class?: string;
+  hint?: string;
+  legend?: { color: string; label: string }[];
+}
+const { class: className, hint, legend } = Astro.props;
+---
+
+<div class:list={["board", className]}>
+  {hint && <div class="scroll-hint">{hint}</div>}
+  <slot />
+  {
+    legend && (
+      <div class="wire-legend">
+        {legend.map((l) => (
+          <span>
+            <i class="legend-dot" style={`background:${l.color}`} />
+            {l.label}
+          </span>
+        ))}
+      </div>
+    )
+  }
+</div>
